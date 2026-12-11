@@ -46,9 +46,9 @@ def test_weekday_slots():
 
 def test_weekend_window():
     assert in_alert_window(at(10, 0, day=24))
-    assert in_alert_window(at(19, 59, day=24))
+    assert in_alert_window(at(21, 59, day=24))
     assert not in_alert_window(at(9, 59, day=24))
-    assert not in_alert_window(at(20, 0, day=24))
+    assert not in_alert_window(at(22, 0, day=24))
 
 
 def test_temp_edges():
@@ -414,7 +414,7 @@ def test_quiet_hours_do_nothing_unless_forced(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("FORCE_TEST", raising=False)
     seen = []
     monkeypatch.setattr(alert, "run_home", lambda h, s, d, f: seen.append(h["id"]) or s)
-    for t in (at(9, 59), at(20, 0), at(23, 30), at(9, 59, day=24)):
+    for t in (at(9, 59), at(22, 0), at(23, 30), at(9, 59, day=24)):
         monkeypatch.setattr(alert, "_now", lambda cfg=alert.CONFIG, t=t: t)
         assert alert.main() == 0
     assert seen == [] and not (tmp_path / "state.json").exists()

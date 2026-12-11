@@ -5,7 +5,7 @@ Pings an Amazon Echo when it's a good night to open the windows
 
 ## Rule
 Opens (max ONE alert per day), when all true:
-- Weekdays: only at noon or 5pm (a 30 min slot each). Weekends: 8:00 to 20:00
+- Weekdays: only at noon or 5pm (a 30 min slot each). Weekends: 10:00 to 22:00
 - Temp 15 to 22 C, humidity 30 to 65 %
 - Dew point under 15 C, no rain now or in the next ~2h, not dropping below 13 C, wind under 30 km/h
 - Optimal (18 C or warmer): the alert is also spoken, if Voice Monkey is set up

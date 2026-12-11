@@ -6,8 +6,8 @@
   secrets must be named explicitly (comment in the workflow). (2) Since 11-25 the privacy test failed only in
   CI (GITHUB_ACTIONS=true -> ::add-mask:: lines held the test coordinate) -> alert step skipped. Tests now clear
   GITHUB_ACTIONS; a new test covers the CI mask path. Branch rules were never the issue (main unprotected).
-- Quiet hours 10:00-20:00 Toronto (`awake_from/awake_until`, main() returns 0 outside unless FORCE_TEST);
-  weekend_start 10:00; close reminders 10:00-20:00. requests/RuntimeError per home = ::warning::, exit 0.
+- Quiet hours 10:00-22:00 Toronto (`awake_from/awake_until`, main() returns 0 outside unless FORCE_TEST);
+  weekend_start 10:00; close reminders 10:00-22:00. requests/RuntimeError per home = ::warning::, exit 0.
 - Workflow: cron `7,37 0,14-23 * * *`, pytest only on workflow_dispatch, state push retried 3x then ::warning::.
 - 39 tests pass. Manual run 45767321347 green, state commit pushed by the bot.
 - HOMES_KEY secret set 2026-11-26 (MAIN_LAT/LON not needed). Reading is forgiving (quotes, \n, CRLF, bare base64)

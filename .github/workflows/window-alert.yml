@@ -2,7 +2,9 @@ name: window-alert
 
 on:
   schedule:
-    - cron: "7,37 0,14-23 * * *"   # every 30 min, 14:00-00:59 UTC (covers 10:00-20:00 Toronto, EST and EDT)
+    - cron: "7,37 0-3,14-23 * * *"   # backup only: GitHub skips most of these. 14:00-03:59 UTC = 10:00-22:00 Toronto (EST and EDT)
+  repository_dispatch:   # main timer: cron-job.org pings this every 30 min (free, on time)
+    types: [tick]
   workflow_dispatch:   # tapping "Run workflow" = send ONE test alert now
     inputs:
       home:

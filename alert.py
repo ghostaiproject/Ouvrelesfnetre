@@ -38,12 +38,12 @@ CONFIG = {
     "tz": "America/Toronto",
     # Quiet hours: outside this window the script does nothing at all (FORCE_TEST still works)
     "awake_from": dtime(10, 0),
-    "awake_until": dtime(20, 0),
+    "awake_until": dtime(22, 0),
     # When an "open the windows" alert may fire (max ONE per day):
     "weekday_slots": [dtime(12, 0), dtime(17, 0)],  # Mon-Fri, noon and 5pm
     "slot_minutes": 30,            # each slot stays open this long (covers cron delays)
     "weekend_start": dtime(10, 0), # Sat/Sun: any time in this window
-    "weekend_end": dtime(20, 0),
+    "weekend_end": dtime(22, 0),
     # Conditions to open:
     "temp_min": 15.0,              # C, inclusive
     "temp_max": 22.0,              # C, inclusive
@@ -56,7 +56,7 @@ CONFIG = {
     "cold_close": 13.0,            # close if now or within ~2h it drops below this (C)
     "rain_prob_close": 50,         # close if rain chance in next ~2h reaches this (%)
     "close_from": dtime(10, 0),    # only send close reminders inside these hours
-    "close_until": dtime(20, 0),
+    "close_until": dtime(22, 0),
     "mode_default": "auto",        # auto = silent ping always, spoken too if optimal
     "indoor_margin": 2.0,          # FUTURE HOOK: outside must be this much cooler than inside
     "chime": "",                   # spoken mode: sound before speech (or VOICEMONKEY_CHIME)
