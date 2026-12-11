@@ -159,6 +159,8 @@ def test_announce_shows_text_on_screen(monkeypatch):
     sent = {}
 
     class Resp:
+        status_code = 200
+
         def raise_for_status(self):
             pass
 
@@ -512,3 +514,28 @@ def test_homes_key_paste_mistakes_are_tolerated_or_explained(tmp_path, monkeypat
     out = capsys.readouterr()
     assert "not the one docs/lock.js locks with" in out.out and "line 1" in out.err
     assert "PRIVATE KEY-----\n" not in out.out + out.err
+
+
+def test_announce_retries_when_alexa_drops_it(monkeypatch):
+    codes = [500, 429, 200]
+
+    class Resp:
+        def __init__(self, c):
+            self.status_code = c
+
+        def raise_for_status(self):
+            assert self.status_code == 200
+
+    monkeypatch.setattr(alert.requests, "post", lambda url, timeout, json: Resp(codes.pop(0)))
+    monkeypatch.setattr(alert.time, "sleep", lambda s: None)
+    alert._announce("t", "m", "tok", "dev")
+    assert codes == []
+
+
+def test_echo_gets_spoken_wording_in_auto(monkeypatch):
+    spoken = []
+    monkeypatch.setattr(alert, "_notify_me", lambda *a: None)
+    monkeypatch.setattr(alert, "_announce", lambda t, m, *a: spoken.append((t, m)))
+    home = {"mode": "auto", "notifyme": "x", "vm_token": "tok", "vm_device": "dev", "chime": ""}
+    alert.send(home, "-1\u00b0", "-1 C", speak=True, voice=("minus 1 degrees", "minus 1 degrees"))
+    assert spoken == [("minus 1 degrees", "minus 1 degrees")]

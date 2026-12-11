@@ -12,6 +12,7 @@ Env vars: MODE (auto|notify_me|announce), DRY_RUN=1, FORCE_TEST=1,
 import hashlib
 import json
 import os
+import random
 import sys
 import time
 from datetime import datetime, time as dtime, timedelta
@@ -403,8 +404,22 @@ def _announce(title, text, token, device, chime=""):
     chime = chime or CONFIG["chime"]
     if chime:
         payload["chime"] = chime
-    r = requests.post(VM_URL, timeout=15, json=payload)
-    r.raise_for_status()
+    # Alexa sometimes drops a trigger (500 ALEXA_TRIGGER_FAILED) or throttles (429):
+    # Voice Monkey says retry with backoff, so try 3 times before giving up.
+    for wait in (5, 20, None):
+        try:
+            r = requests.post(VM_URL, timeout=15, json=payload)
+            if r.status_code in (429, 500, 502, 503, 504) and wait:
+                print(f"::warning::Voice Monkey HTTP {r.status_code}, retrying in {wait}s")
+                time.sleep(wait)
+                continue
+            r.raise_for_status()
+            return
+        except (requests.ConnectionError, requests.Timeout):
+            if not wait:
+                raise
+            print(f"::warning::Voice Monkey unreachable, retrying in {wait}s")
+            time.sleep(wait)
 
 
 def _ntfy(title, text, topic, kind="open"):
@@ -417,7 +432,7 @@ def _ntfy(title, text, topic, kind="open"):
     r.raise_for_status()
 
 
-def send(home: dict, title: str, text: str, speak: bool, kind: str = "open"):
+def send(home: dict, title: str, text: str, speak: bool, kind: str = "open", voice=None):
     """auto: silent ping always, plus spoken when `speak` (if Voice Monkey is set up).
     notify_me: silent only. announce: spoken only. push (phone homes): every alert
     goes to the phone, `speak` is ignored. kind: open|rain|cold|test (push icon)."""
@@ -431,7 +446,8 @@ def send(home: dict, title: str, text: str, speak: bool, kind: str = "open"):
         _notify_me(title, text, home["notifyme"])
     voice_ready = home["vm_token"] and home["vm_device"]
     if mode == "announce" or (mode == "auto" and speak and voice_ready):
-        _announce(title, text, home["vm_token"], home["vm_device"], home["chime"])
+        v_title, v_text = voice or (title, text)
+        _announce(v_title, v_text, home["vm_token"], home["vm_device"], home["chime"])
 
 
 # --------------------------------------------------------------- STATE ---
@@ -475,13 +491,17 @@ def run_home(home: dict, state: dict, dry: bool, force: bool) -> dict:
     w = fetch_weather(cfg)
     lang = home.get("lang", "en")
     # spoken wording ("19 degrees", not "19 C") also for phones, which may read alerts aloud
-    title, msg = build_message(now.date(), w, spoken=home["mode"] in ("announce", "push"), lang=lang)
+    seed = random.random()  # same seed = same joke for the written and the spoken version
+    title, msg = build_message(now.date(), w, spoken=home["mode"] in ("announce", "push"),
+                               rng=random.Random(seed), lang=lang)
+    # the Echo always gets the spoken wording ("minus 1 degrees", not "-1 C")
+    voice = build_message(now.date(), w, spoken=True, rng=random.Random(seed), lang=lang)
     tag = f"[{home['id']}]"
 
     if force:
         print(f"{tag} FORCE_TEST mode={home['mode']} lang={lang} title={title!r} msg={msg!r} dry={dry}")
         if not dry:
-            send(home, title, msg, speak=True, kind="test")
+            send(home, title, msg, speak=True, kind="test", voice=voice)
         return state
 
     ok, checks = evaluate(now, w, cfg)
@@ -496,10 +516,12 @@ def run_home(home: dict, state: dict, dry: bool, force: bool) -> dict:
         return state
 
     if action == "open":
-        send(home, title, msg, speak=is_optimal(w, cfg))
+        send(home, title, msg, speak=is_optimal(w, cfg), voice=voice)
     elif action == "close":
-        c_title, c_msg = build_message(now.date(), w, close=reason, lang=lang)
-        send(home, c_title, c_msg, speak=True, kind=reason)
+        c_seed = random.random()
+        c_title, c_msg = build_message(now.date(), w, close=reason, rng=random.Random(c_seed), lang=lang)
+        c_voice = build_message(now.date(), w, spoken=True, close=reason, rng=random.Random(c_seed), lang=lang)
+        send(home, c_title, c_msg, speak=True, kind=reason, voice=c_voice)
     return new
 
 
